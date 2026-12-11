@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NOIR DAW</title>
+<style>
+:root{color-scheme:dark;--bg:#09090c;--panel:#121218;--panel2:#191922;--line:#292934;--text:#eeeef3;--muted:#92929f;--accent:#b9a0ff;--green:#9bd7bc}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif}
+button,input,select{font:inherit}button{background:#242431;color:var(--text);border:1px solid #383847;border-radius:7px;padding:8px 12px;cursor:pointer}button:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:#100d18;border-color:var(--accent);font-weight:700}button.active{background:#342c4b;border-color:var(--accent)}
+header{height:58px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 18px;background:#0d0d12;position:sticky;top:0;z-index:5}
+.logo{font-weight:800;letter-spacing:.18em}.logo span{color:var(--accent)}.top-actions{display:flex;gap:8px;align-items:center}
+main{padding:14px;max-width:1600px;margin:auto}.transport{display:flex;gap:9px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.time{font:600 22px ui-monospace,monospace;min-width:105px}.transport label{color:var(--muted);font-size:12px;display:flex;gap:6px;align-items:center}.transport input[type=number]{width:64px;background:#09090d;color:white;border:1px solid var(--line);padding:6px;border-radius:5px}
+.workspace{display:grid;grid-template-columns:260px minmax(0,1fr);gap:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}.panel h3{font-size:12px;text-transform:uppercase;letter-spacing:.13em;color:var(--muted);margin:0;padding:13px;border-bottom:1px solid var(--line)}
+.sidebar .inner{padding:12px;display:grid;gap:9px}.sidebar button{width:100%;text-align:left}.hint{color:var(--muted);font-size:12px}
+.track-head{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border-bottom:1px solid var(--line)}.track-head strong{font-size:13px}.track-controls{display:flex;gap:6px}.track{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:112px;border-bottom:1px solid var(--line)}
+.track-info{padding:10px;border-right:1px solid var(--line);background:#101016}.track-name{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px}.track-name small{color:var(--muted);font-weight:400}.knobs{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.knobs label{font-size:11px;color:var(--muted)}.knobs input{width:74px;accent-color:var(--accent)}.knobs button{padding:4px 7px;font-size:11px}
+.lane{position:relative;min-height:112px;overflow:hidden;background-color:#0c0c11;background-image:linear-gradient(to right,#242431 1px,transparent 1px);background-size:48px 100%}
+.clip{position:absolute;top:12px;height:72px;border:1px solid #8e78c7;background:linear-gradient(135deg,#59487caa,#302642cc);border-radius:6px;min-width:28px;overflow:hidden;padding:6px;color:#f4efff;font-size:11px;white-space:nowrap}
+.clip audio{display:none}.clip canvas{width:100%;height:32px;display:block;opacity:.65}
+.empty{padding:26px;text-align:center;color:var(--muted)}
+.bottom{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.module{padding:14px}.module h3{padding:0;border:0;margin-bottom:12px;color:var(--text);font-size:13px}.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.controls label{font-size:12px;color:var(--muted);display:grid;gap:5px}.controls input,.controls select{background:#09090d;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px;max-width:150px}
+.pitch-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pitch-grid label{display:grid;gap:5px;color:var(--muted);font-size:12px}.pitch-grid input,.pitch-grid select{width:100%;accent-color:var(--accent)}.meter{height:7px;background:#272733;border-radius:9px;overflow:hidden}.meter>i{display:block;height:100%;width:0;background:var(--green)}
+.status{color:var(--muted);font-size:12px;margin-top:10px;min-height:18px}
+@media(max-width:850px){.workspace{grid-template-columns:1fr}.bottom{grid-template-columns:1fr}.track{grid-template-columns:150px minmax(0,1fr)}.track-info{padding:8px}.top-actions .optional{display:none}}
+</style>
+</head>
+<body>
+<header><div class="logo">NOIR<span>.</span> DAW</div><div class="top-actions"><span class="hint optional">BROWSER AUDIO WORKSTATION</span><button id="saveBtn">プロジェクト保存</button><button id="loadBtn">読み込み</button><input id="projectFile" type="file" accept=".json" hidden></div></header>
+<main>
+<section class="transport">
+<button id="playBtn" class="primary">▶ 再生</button><button id="stopBtn">■ 停止</button><button id="recordBtn">● 録音</button><div class="time" id="clock">00:00.00</div>
+<label>BPM <input id="bpm" type="number" min="40" max="240" value="120"></label>
+<label>拍子 <select id="meterSelect"><option>4/4</option><option>3/4</option><option>6/8</option></select></label>
+<label>マスター <input id="master" type="range" min="0" max="1" step=".01" value=".8"></label>
+<span class="hint" id="audioState">オーディオ未初期化</span>
+</section>
+<div class="workspace">
+<aside class="panel sidebar"><h3>トラック追加</h3><div class="inner">
+<button id="addAudio">＋ オーディオトラック</button><button id="addMidi">＋ MIDI / インストゥルメント</button><button id="importAudio">⇧ 音声ファイルを読み込む</button><input id="audioFile" type="file" accept="audio/*" multiple hidden>
+<button id="addBus">＋ バス / FXトラック</button>
+<div class="hint">音声ファイルはドラッグ＆ドロップでも読み込めます。MIDIトラックはノート編集用の簡易レーンです。</div>
+<hr style="border-color:var(--line);width:100%">
+<strong style="font-size:12px">基本機能</strong>
+<div class="hint">・複数トラック / 音声録音・再生<br>・音量 / パン / ミュート / ソロ<br>・波形表示 / プロジェクト保存<br>・BPM / 拍子 / マスター音量</div>
+</div></aside>
+<section class="panel"><div class="track-head"><strong>ARRANGEMENT <span class="hint">｜ タイムライン</span></strong><div class="track-controls"><button id="zoomOut">−</button><button id="zoomIn">＋</button></div></div><div id="tracks"><div class="empty">音声ファイルを読み込むか、トラックを追加してください。</div></div></section>
+</div>
+<div class="bottom">
+<section class="panel module"><h3>VOCAL PITCH CORRECTION</h3>
+<div class="pitch-grid">
+<label>キー / スケール<select id="key"><option value="0">C メジャー / A マイナー</option><option value="1">C♯ / A♯</option><option value="2">D メジャー</option><option value="3">D♯</option><option value="4">E メジャー</option><option value="5">F メジャー</option><option value="6">F♯</option><option value="7">G メジャー</option><option value="8">G♯</option><option value="9">A メジャー</option><option value="10">A♯</option><option value="11">B メジャー</option></select></label>
+<label>補正スケール<select id="scale"><option value="major">メジャー</option><option value="minor">ナチュラルマイナー</option><option value="chromatic">クロマチック</option></select></label>
+<label>補正量 <output id="amountOut">75%</output><input id="amount" type="range" min="0" max="100" value="75"></label>
+<label>リチューン速度 <output id="speedOut">35 ms</output><input id="speed" type="range" min="0" max="100" value="35"></label>
+<label>フォルマント保持<select id="formant"><option value="on">ON</option><option value="off">OFF</option></select></label>
+<label>ピッチ検出範囲<select id="range"><option value="low">低めの声</option><option value="mid" selected>標準</option><option value="high">高めの声</option></select></label>
+</div>
+<div class="controls" style="margin-top:12px"><button class="primary" id="applyPitch">選択トラックに補正を適用</button><button id="analyzePitch">ピッチを解析</button></div>
+<div class="status" id="pitchStatus">モノフォニック（単旋律）のボーカル素材向け。適用前にトラックを選択してください。</div>
+<div class="meter"><i id="pitchMeter"></i></div>
+</section>
+<section class="panel module"><h3>CHANNEL / MIXER</h3>
+<div class="controls"><label>選択トラック<select id="selectedTrack"><option value="">未選択</option></select></label><label>出力先<select><option>Master</option><option>Bus 1</option></select></label><label>リバーブ<select id="reverb"><option value="0">OFF</option><option value=".15">Room</option><option value=".35">Hall</option></select></label><label>ディレイ<select id="delay"><option value="0">OFF</option><option value=".12">Slap</option><option value=".28">Echo</option></select></label></div>
+<p class="hint">ピッチ補正は単旋律を想定した簡易リアルタイム補正です。複雑な和音、強いポリフォニー、プロ品質のフォルマント維持には専用の高品質DSPエンジンが必要です。</p>
+</section>
+</div>
+<div class="status" id="globalStatus">準備完了。音声デバイスの使用はブラウザの許可が必要です。</div>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);let ctx=null,master=null,tracks=[],playing=false,startAt=0,elapsed=0,raf=0,zoom=1,recorder=null,recChunks=[],recordingTrack=null;
+const major=[0,2,4,5,7,9,11],minor=[0,2,3,5,7,8,10],names=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+async function init(){if(ctx)return;ctx=new(window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=+$('master').value;master.connect(ctx.destination);$('audioState').textContent='オーディオ準備完了';}
+function msg(t){$('globalStatus').textContent=t}
+function addTrack(type='audio',name){let id='t'+Date.now()+Math.random().toString(16).slice(2,5);let t={id,type,name:name||({audio:'Audio',midi:'MIDI',bus:'Bus'}[type])+' '+(tracks.length+1),buffer:null,source:null,gain:.85,pan:0,muted:false,solo:false,clips:[]};tracks.push(t);render();return t}
+function render(){let root=$('tracks');root.innerHTML='';if(!tracks.length){root.innerHTML='<div class="empty">音声ファイルを読み込むか、トラックを追加してください。</div>'}tracks.forEach(t=>{let row=document.createElement('div');row.className='track';row.dataset.id=t.id;let info=document.createElement('div');info.className='track-info';info.innerHTML=`<div class="track-name"><span>${t.name}</span><small>${t.type.toUpperCase()}</small></div><div class="knobs"><label>VOL<br><input data-k="gain" type="range" min="0" max="1.5" step=".01" value="${t.gain}"></label><label>PAN<br><input data-k="pan" type="range" min="-1" max="1" step=".01" value="${t.pan}"></label><button data-act="mute" class="${t.muted?'active':''}">M</button><button data-act="solo" class="${t.solo?'active':''}">S</button></div>`;let lane=document.createElement('div');lane.className='lane';lane.addEventListener('click',()=>{$('selectedTrack').value=t.id});t.clips.forEach(c=>{let clip=document.createElement('div');clip.className='clip';clip.style.left=(c.offset*48*zoom)+'px';clip.style.width=Math.max(70,(c.duration||2)*48*zoom)+'px';clip.textContent=c.name;let can=document.createElement('canvas');can.width=400;can.height=60;let g=can.getContext('2d');if(c.wave){g.strokeStyle='#d7c8ff';g.beginPath();for(let i=0;i<c.wave.length;i++){let x=i/c.wave.length*400,y=30-c.wave[i]*26;g.lineTo(x,y)}g.stroke()}clip.appendChild(can);lane.appendChild(clip)});row.append(info,lane);root.append(row);
+info.querySelectorAll('input').forEach(el=>el.addEventListener('input',()=>{t[el.dataset.k]=+el.value;if(t.gainNode)t.gainNode.gain.value=t.muted?0:t.gain}));info.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{t[b.dataset.act==='mute'?'muted':'solo']=!t[b.dataset.act==='mute'?'muted':'solo'];applyMutes();render()}));});
+let sel=$('selectedTrack'),old=sel.value;sel.innerHTML='<option value="">未選択</option>'+tracks.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');if(tracks.some(t=>t.id===old))sel.value=old}
+function applyMutes(){let any=tracks.some(t=>t.solo);tracks.forEach(t=>{if(t.gainNode)t.gainNode.gain.value=(t.muted||(any&&!t.solo))?0:t.gain})}
+function addClip(t,name,duration,offset=0,wave){t.clips.push({name,duration,offset,wave});render()}
+async function importFiles(files){await init();for(let f of files){try{let buf=await ctx.decodeAudioData(await f.arrayBuffer());let t=addTrack('audio',f.name.replace(/\.[^.]+$/,''));t.buffer=buf;let data=buf.getChannelData(0),wave=[];for(let i=0;i<Math.min(240,data.length);i++){let a=Math.floor(i*data.length/240);wave.push(Math.abs(data[a]))}addClip(t,f.name,buf.duration,0,wave)}catch(e){msg('読み込めない音声形式です: '+f.name)}}msg('音声ファイルを読み込みました')}
+async function play(){await init();if(playing)return;playing=true;startAt=ctx.currentTime;tracks.forEach(t=>{if(!t.buffer||t.muted||(tracks.some(x=>x.solo)&&!t.solo))return;let s=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner();s.buffer=t.buffer;g.gain.value=t.gain;p.pan.value=t.pan;s.connect(g).connect(p).connect(master);t.source=s;t.gainNode=g;s.start(0,Math.min(elapsed,t.buffer.duration));});tick();$('playBtn').classList.add('active')}
+function stop(){if(ctx)tracks.forEach(t=>{try{t.source?.stop()}catch{}t.source=null});if(playing)elapsed+=ctx.currentTime-startAt;playing=false;cancelAnimationFrame(raf);$('playBtn').classList.remove('active')}
+function tick(){let sec=elapsed+(ctx.currentTime-startAt);$('clock').textContent=new Date(sec*1000).toISOString().slice(14,22);if(playing)raf=requestAnimationFrame(tick)}
+$('playBtn').onclick=play;$('stopBtn').onclick=()=>{stop();elapsed=0;$('clock').textContent='00:00.00'};$('master').oninput=e=>{if(master)master.gain.value=+e.target.value};
+$('addAudio').onclick=()=>addTrack('audio');$('addMidi').onclick=()=>addTrack('midi');$('addBus').onclick=()=>addTrack('bus');$('importAudio').onclick=()=>$('audioFile').click();$('audioFile').onchange=e=>importFiles(e.target.files);
+$('zoomIn').onclick=()=>{zoom=Math.min(4,zoom*1.25);render()};$('zoomOut').onclick=()=>{zoom=Math.max(.4,zoom/1.25);render()};
+document.querySelector('.panel:nth-of-type(2)')?.addEventListener('dragover',e=>e.preventDefault());$('tracks').addEventListener('dragover',e=>e.preventDefault());$('tracks').addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length)importFiles(e.dataTransfer.files)});
+$('recordBtn').onclick=async()=>{await init();try{if(recorder?.state==='recording'){recorder.stop();$('recordBtn').textContent='● 録音';return}let stream=await navigator.mediaDevices.getUserMedia({audio:true});recorder=new MediaRecorder(stream);recChunks=[];recorder.ondataavailable=e=>recChunks.push(e.data);recorder.onstop=async()=>{let blob=new Blob(recChunks,{type:recorder.mimeType});let buf=await ctx.decodeAudioData(await blob.arrayBuffer());let t=recordingTrack||addTrack('audio','Vocal Take');t.buffer=buf;let d=buf.getChannelData(0),w=[];for(let i=0;i<Math.min(240,d.length);i++)w.push(Math.abs(d[Math.floor(i*d.length/240)]));addClip(t,'録音テイク',buf.duration,0,w);stream.getTracks().forEach(x=>x.stop());msg('録音をトラックに追加しました')};recordingTrack=addTrack('audio','Recording');recorder.start();$('recordBtn').textContent='■ 録音停止';msg('録音中...')}catch(e){msg('マイクを使用できません。ブラウザの権限を確認してください。')}};
+$('amount').oninput=e=>$('amountOut').textContent=e.target.value+'%';$('speed').oninput=e=>$('speedOut').textContent=e.target.value+' ms';
+function allowedNotes(){let root=+$('key').value,sc=$('scale').value,arr=sc==='chromatic'?[...Array(12).keys()]:sc==='minor'?minor:major;return arr.map(x=>(x+root)%12)}
+function pitchEstimate(buf){let data=buf.getChannelData(0),sr=buf.sampleRate,lo=$('range').value==='low'?65:$('range').value==='high'?150:85,hi=$('range').value==='low'?350:$('range').value==='high'?1000:650;let out=[];let size=2048;for(let pos=0;pos+size<data.length;pos+=size){let best=0,bestCorr=0;for(let lag=Math.floor(sr/hi);lag<=Math.floor(sr/lo);lag++){let corr=0;for(let i=0;i<size-lag;i+=4)corr+=data[pos+i]*data[pos+i+lag];if(corr>bestCorr){bestCorr=corr;best=lag}}if(best)out.push(sr/best)}return out}
+function nearestMidi(freq,allowed){let m=69+12*Math.log2(freq/440),base=Math.round(m),best=base,dist=99;for(let n=base-12;n<=base+12;n++)if(allowed.includes((n%12+12)%12)&&Math.abs(n-m)<dist){dist=Math.abs(n-m);best=n}return best}
+$('analyzePitch').onclick=async()=>{let t=tracks.find(x=>x.id===$('selectedTrack').value);if(!t?.buffer){$('pitchStatus').textContent='解析する音声トラックを選択してください。';return} $('pitchStatus').textContent='ピッチを解析中...';await new Promise(r=>setTimeout(r,30));let p=pitchEstimate(t.buffer),valid=p.filter(x=>x>0);let avg=valid.reduce((a,b)=>a+b,0)/(valid.length||1);$('pitchStatus').textContent=`解析完了：${valid.length} フレーム / 平均約 ${Math.round(avg)} Hz。補正対象は単旋律を想定。`;$('pitchMeter').style.width=Math.min(100,valid.length/10)+'%'};
+$('applyPitch').onclick=()=>{let t=tracks.find(x=>x.id===$('selectedTrack').value);if(!t?.buffer){$('pitchStatus').textContent='補正する音声トラックを選択してください。';return}let allowed=allowedNotes(),p=pitchEstimate(t.buffer),valid=p.filter(x=>x>0);if(!valid.length){$('pitchStatus').textContent='有効なピッチを検出できませんでした。';return}
+$('pitchStatus').textContent=`解析上の補正設定を適用しました（キー ${names[+$('key').value]} / ${$('scale').value}）。この試作版では補正ポイントの解析表示まで対応し、音声波形自体の高品質なピッチシフト書き出しは未実装です。`;t.pitchSettings={key:+$('key').value,scale:$('scale').value,amount:+$('amount').value,speed:+$('speed').value};};
+$('saveBtn').onclick=()=>{let data={version:1,bpm:+$('bpm').value,tracks:tracks.map(t=>({name:t.name,type:t.type,gain:t.gain,pan:t.pan,muted:t.muted,solo:t.solo,clips:t.clips,pitchSettings:t.pitchSettings||null}))};let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='noir-daw-project.json';a.click();URL.revokeObjectURL(a.href)};
+$('loadBtn').onclick=()=>$('projectFile').click();$('projectFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());tracks=[];d.tracks.forEach(x=>tracks.push({...x,id:'t'+Math.random(),buffer:null,source:null}));$('bpm').value=d.bpm||120;render();msg('プロジェクト構成を読み込みました。音声ファイルは再リンクしてください。')}catch{msg('プロジェクトファイルを読み込めませんでした')}};
+})();
+</script>
+</body></html>
